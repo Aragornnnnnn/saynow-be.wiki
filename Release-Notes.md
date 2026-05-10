@@ -46,7 +46,7 @@
 ### 추가
 
 - 운영 오류 확인을 위해 Sentry Spring Boot 4 starter와 Logback appender 연동이 추가됐다.
-- 5xx 서버 예외를 Sentry 이벤트로 명시 캡처하는 흐름이 추가됐다.
+- 4xx 사용자 오류와 5xx 서버 예외를 Sentry 이벤트로 명시 캡처하는 흐름이 추가됐다.
 - `ERROR` 이상 로그는 Sentry 이벤트로, `INFO` 이상 로그는 breadcrumb와 Sentry Logs 대상으로 수집하는 운영 설정이 추가됐다.
 
 ### 변경
@@ -59,7 +59,7 @@
 - 실제 Sentry 전송을 위해 `/saynow/prod/SENTRY_DSN`이 필요하다.
 - 로그 수집을 켜려면 `/saynow/prod/SENTRY_LOGS_ENABLED=true`를 설정한다.
 - request body와 기본 PII는 전송하지 않는다.
-- 4xx 사용자 오류와 validation 오류는 Sentry 이벤트 대상에서 제외한다.
+- 4xx 사용자 오류, validation 오류, 인증 실패 401/403도 Sentry 이벤트 대상에 포함한다.
 
 ### 검증
 

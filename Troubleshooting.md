@@ -86,7 +86,7 @@
 5. EC2에서 `sudo systemctl restart saynow-backend` 이후 health check가 성공하는지 확인한다.
 6. `journalctl -u saynow-backend`에서 Sentry 초기화나 DSN 관련 경고가 있는지 확인한다.
 
-Sentry에는 4xx validation 오류를 보내지 않는다. 운영 오류 확인은 5xx 예외나 `ERROR` 이상 로그를 기준으로 한다.
+4xx 사용자 오류도 Sentry 이벤트로 전송한다. 운영 오류 확인은 Sentry 이벤트의 exception type, message, HTTP status, breadcrumb, 관련 로그를 함께 기준으로 한다.
 
 ## GitHub Actions 배포가 OIDC에서 실패함
 

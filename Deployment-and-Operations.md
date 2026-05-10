@@ -75,8 +75,8 @@ Sentry는 운영 서버 오류와 연관 로그를 확인하기 위해 사용한
 
 | 항목 | 기준 |
 | --- | --- |
-| 서버 예외 이벤트 | `GlobalExceptionHandler`에서 처리되는 5xx 예외 |
-| 제외 대상 | 4xx 사용자 오류와 validation 오류 |
+| 애플리케이션 예외 이벤트 | `GlobalExceptionHandler`에서 처리되는 4xx/5xx 예외 |
+| 인증 실패 이벤트 | `AuthFailureResponseWriter`에서 직접 응답하는 401/403 |
 | Logback event | `ERROR` 이상 |
 | Breadcrumb | `INFO` 이상 |
 | Sentry Logs | `SENTRY_LOGS_ENABLED=true`일 때 `INFO` 이상 |
