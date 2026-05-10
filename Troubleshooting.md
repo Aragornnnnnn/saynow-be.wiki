@@ -75,6 +75,19 @@
 
 로컬 개발 중이면 먼저 `SAYNOW_AI_CLIENT_MODE=local`로 재현 여부를 분리한다.
 
+## Sentry에 이벤트나 로그가 보이지 않음
+
+확인 순서는 다음과 같다.
+
+1. SSM Parameter Store에 `/saynow/prod/SENTRY_DSN`이 있는지 확인한다.
+2. `/saynow/prod/SENTRY_ENABLED`가 `false`로 설정되어 있지 않은지 확인한다.
+3. 로그 수집까지 확인하려면 `/saynow/prod/SENTRY_LOGS_ENABLED`가 `true`인지 확인한다.
+4. 배포 workflow가 성공해 EC2의 `/opt/saynow/.env`가 갱신됐는지 확인한다.
+5. EC2에서 `sudo systemctl restart saynow-backend` 이후 health check가 성공하는지 확인한다.
+6. `journalctl -u saynow-backend`에서 Sentry 초기화나 DSN 관련 경고가 있는지 확인한다.
+
+Sentry에는 4xx validation 오류를 보내지 않는다. 운영 오류 확인은 5xx 예외나 `ERROR` 이상 로그를 기준으로 한다.
+
 ## GitHub Actions 배포가 OIDC에서 실패함
 
 `sts:AssumeRoleWithWebIdentity` 권한 오류가 나면 IAM trust policy의 `sub` 조건을 확인한다.
@@ -112,3 +125,4 @@ curl http://127.0.0.1:8080/actuator/health
 - DB 연결 실패.
 - Flyway migration 실패.
 - AI 서버 또는 OIDC 설정 문제.
+- Sentry 설정 오류로 인한 초기화 경고.

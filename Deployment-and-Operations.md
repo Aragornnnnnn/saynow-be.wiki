@@ -55,7 +55,35 @@ GitHub `prod` Environment에는 다음 값이 필요하다.
 | `/saynow/prod/SAYNOW_AUTH_OIDC_GOOGLE_AUDIENCES` | Google audience 허용 목록 |
 | `/saynow/prod/SAYNOW_AUTH_OIDC_KAKAO_AUDIENCES` | Kakao audience 허용 목록 |
 
+선택 Sentry parameter는 다음과 같다.
+
+| Parameter | 설명 |
+| --- | --- |
+| `/saynow/prod/SENTRY_ENABLED` | Sentry SDK 활성화 여부 |
+| `/saynow/prod/SENTRY_DSN` | Sentry project DSN. SecureString으로 저장한다 |
+| `/saynow/prod/SENTRY_ENVIRONMENT` | Sentry environment 이름. 운영 기본값은 `prod` |
+| `/saynow/prod/SENTRY_LOGS_ENABLED` | Sentry structured logs 활성화 여부 |
+| `/saynow/prod/SENTRY_RELEASE` | Sentry release 이름 |
+
 workflow는 EC2에서 `SPRING_PROFILES_ACTIVE=prod`를 추가한다.
+
+## Sentry 운영 관측성
+
+Sentry는 운영 서버 오류와 연관 로그를 확인하기 위해 사용한다. 운영 profile에서 `SENTRY_DSN`이 주입되면 Sentry로 이벤트를 전송한다.
+
+수집 기준은 다음과 같다.
+
+| 항목 | 기준 |
+| --- | --- |
+| 서버 예외 이벤트 | `GlobalExceptionHandler`에서 처리되는 5xx 예외 |
+| 제외 대상 | 4xx 사용자 오류와 validation 오류 |
+| Logback event | `ERROR` 이상 |
+| Breadcrumb | `INFO` 이상 |
+| Sentry Logs | `SENTRY_LOGS_ENABLED=true`일 때 `INFO` 이상 |
+| Request body | 전송하지 않음 |
+| 기본 PII | 전송하지 않음 |
+
+운영에서 Sentry를 켜려면 최소한 `/saynow/prod/SENTRY_DSN`을 설정해야 한다. 실제 DSN 값은 Wiki, README, PR 본문, 로그에 직접 쓰지 않는다.
 
 ## systemd service
 
@@ -86,6 +114,7 @@ http://<EC2_HOST>:8080/swagger-ui.html
 ## 운영 원칙
 
 - secret 값은 GitHub Wiki, README, PR 본문, 로그에 직접 쓰지 않는다.
+- Sentry DSN은 public key 성격이지만 외부 이벤트 주입을 막기 위해 Parameter Store에서 관리한다.
 - SSM path 권한은 `/saynow/prod` base path와 `/saynow/prod/*` child path를 모두 고려한다.
 - OIDC trust policy의 `sub`는 GitHub Environment를 쓰면 `repo:<owner>/<repo>:environment:prod` 형태가 된다.
 - SSH ingress는 runner IP만 임시 허용하고 workflow 종료 시 회수한다.

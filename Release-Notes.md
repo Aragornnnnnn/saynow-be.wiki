@@ -41,6 +41,31 @@
 | 기본 검증 | `./gradlew test` |
 | 운영 배포 | GitHub Actions `Deploy Prod EC2` 수동 실행 |
 
+## v0.6.0 - Sentry 운영 관측성
+
+### 추가
+
+- 운영 오류 확인을 위해 Sentry Spring Boot 4 starter와 Logback appender 연동이 추가됐다.
+- 5xx 서버 예외를 Sentry 이벤트로 명시 캡처하는 흐름이 추가됐다.
+- `ERROR` 이상 로그는 Sentry 이벤트로, `INFO` 이상 로그는 breadcrumb와 Sentry Logs 대상으로 수집하는 운영 설정이 추가됐다.
+
+### 변경
+
+- 운영 배포 workflow가 SSM Parameter Store `/saynow/prod`에서 Sentry parameter를 선택적으로 읽어 `/opt/saynow/.env`에 반영한다.
+- 로컬 profile은 Sentry 비활성화를 기본값으로 유지한다.
+
+### 운영 영향
+
+- 실제 Sentry 전송을 위해 `/saynow/prod/SENTRY_DSN`이 필요하다.
+- 로그 수집을 켜려면 `/saynow/prod/SENTRY_LOGS_ENABLED=true`를 설정한다.
+- request body와 기본 PII는 전송하지 않는다.
+- 4xx 사용자 오류와 validation 오류는 Sentry 이벤트 대상에서 제외한다.
+
+### 검증
+
+- `./gradlew test`.
+- `git diff --check`.
+
 ## v0.5.0 - 현재 main 기준
 
 ### 추가
