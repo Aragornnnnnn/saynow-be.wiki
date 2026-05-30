@@ -19,7 +19,7 @@ Gradle은 repository에 포함된 wrapper를 사용한다.
 
 ## 로컬 DB 준비
 
-`application-local.yml`의 기본값은 다음 PostgreSQL 연결을 사용한다.
+`application-local.yml`의 기본값은 로컬 PostgreSQL 연결을 사용한다.
 
 ```text
 jdbc:postgresql://localhost:5432/postgres
@@ -46,6 +46,8 @@ password: postgres
 | `SAYNOW_AUTH_OIDC_KAKAO_AUDIENCES` | Kakao ID Token audience 허용 목록 |
 | `SAYNOW_AI_CLIENT_MODE` | `local` 또는 `remote` |
 | `SAYNOW_AI_BASE_URL` | 원격 AI 서버 base URL |
+| `SAYNOW_CORS_ALLOWED_ORIGINS` | CORS 허용 origin 목록 |
+| `SAYNOW_OPENAPI_SERVER_URL` | Swagger server URL |
 
 ## 애플리케이션 실행
 
@@ -84,8 +86,10 @@ http://localhost:8080/swagger-ui.html
 특정 영역만 빠르게 확인할 때는 테스트 클래스를 지정한다.
 
 ```bash
-./gradlew test --tests com.saynow.scenario.ScenarioApiIntegrationTest
-./gradlew test --tests com.saynow.practice.PracticeSessionApiIntegrationTest
+./gradlew test --tests com.saynow.scenario.ScenarioFlowIntegrationTest
+./gradlew test --tests com.saynow.scenario.ScenarioSchemaIntegrationTest
+./gradlew test --tests com.saynow.session.infrastructure.ai.RemoteAiConversationClientTest
+./gradlew test --tests com.saynow.feedback.FeedbackStreamIntegrationTest
 ./gradlew test --tests com.saynow.auth.SocialAuthApiIntegrationTest
 ```
 
@@ -104,3 +108,12 @@ SAYNOW_AI_CLIENT_MODE=remote ./gradlew bootRun
 ```
 
 원격 모드는 AI 서버와 네트워크 상태에 영향을 받으므로 일반 개발과 테스트에서는 `local`을 기본으로 둔다.
+
+## 로컬에서 주요 흐름 확인
+
+1. `POST /api/v1/auth/social-login`으로 로그인한다.
+2. `GET /api/v1/scenarios`로 Airport 시나리오 목록과 잠금 상태를 확인한다.
+3. `POST /api/v1/scenarios/{scenarioId}/sessions`로 세션을 시작한다.
+4. `POST /api/v1/sessions/{sessionId}/utterances`로 사용자 발화를 제출한다.
+5. 세션 완료 후 `GET /api/v1/sessions/{sessionId}/result`로 성공 또는 실패를 확인한다.
+6. `POST /api/v1/sessions/{sessionId}/feedback` 또는 `/feedback/stream`으로 피드백을 생성한다.

@@ -14,57 +14,108 @@ SayNow Backend는 PostgreSQL을 기준으로 schema를 설계하고 Flyway로 mi
 
 | 파일 | 역할 |
 | --- | --- |
-| `V1__init.sql` | 초기 marker migration |
-| `V2__mvp_schema_and_seed.sql` | MVP 시나리오, 세션, 턴, 피드백 schema와 seed 데이터 |
-| `V3__social_auth_and_session_owner.sql` | 소셜 인증 table과 세션 owner 컬럼 추가 |
+| `V1__init.sql` | 2차 MVP 초기 schema와 Cafe 기본 시나리오 seed 생성 |
+| `V2__add_scenario_situation.sql` | `scenarios.situation` 추가와 기존 Cafe 시나리오 상황 설명 반영 |
+| `V3__seed_airport_scenarios.sql` | 기본 카테고리 복구와 Airport 시나리오 3개 및 슬롯 seed 추가 |
+| `V4__add_scenario_ai_role.sql` | `scenarios.ai_role` 추가와 시나리오별 AI 역할 반영 |
+| `V5__add_scenario_slot_description.sql` | `scenario_slots.description` 추가와 슬롯별 의미 설명 반영 |
+| `V6__create_session_nps_responses.sql` | 세션 NPS 평가 저장 테이블 생성 |
+| `V7__add_scenario_slot_evidence_policy.sql` | `scenario_slots.evidence_policy` 추가, 환승편 시나리오와 슬롯 재정의, 슬롯별 evidencePolicy seed 반영 |
+| `V8__update_transfer_slot_evidence_policy_hints.sql` | 환승편 시나리오의 `baggage_delay_reason`, `next_options_request` evidencePolicy 힌트 보정 |
+
+2026-05-30 dev 배포 후 `flyway_schema_history` latest version은 `8`, `success=true`로 확인됐다.
 
 ## 주요 테이블
-
-### Scenario 영역
-
-| 테이블 | 설명 |
-| --- | --- |
-| `scenario_categories` | 공항, 호텔, 카페, 식당, 택시 같은 시나리오 카테고리 |
-| `scenarios` | 실제 연습 시나리오. 난이도, 상황 설명, 성공 목표, 첫 질문, 최대 follow-up 횟수 포함 |
-| `scenario_slots` | 시나리오 성공 판단에 필요한 required slot 정의 |
-
-### Practice 영역
-
-| 테이블 | 설명 |
-| --- | --- |
-| `practice_sessions` | 사용자별 연습 세션. public id, 상태, 현재 질문, 채워진 slot, 시작과 종료 시각 저장 |
-| `practice_turns` | 턴별 질문, 사용자 transcript, 입력 방식, 발화 지연, 녹음 시간, STT confidence 저장 |
-
-`practice_sessions.filled_slots`는 JSONB로 저장한다. AI가 반환한 slot 중 시나리오에 정의된 slot만 저장한다.
-
-### Feedback 영역
-
-| 테이블 | 설명 |
-| --- | --- |
-| `session_feedbacks` | 세션 단위 종합 점수와 요약 |
-| `turn_feedbacks` | 각 턴별 이해 점수, 들린 표현, 개선 표현, 점수 변화, 이유 |
 
 ### Auth 영역
 
 | 테이블 | 설명 |
 | --- | --- |
-| `members` | SayNow 내부 회원 |
-| `social_accounts` | provider와 provider subject 기준의 소셜 계정 연결 |
-| `refresh_tokens` | refresh token hash, 만료 시각, 폐기 시각 |
+| `users` | SayNow 사용자. provider, sub, email, nickname, 탈퇴 시각 저장 |
+| `refresh_tokens` | refresh token hash, 만료 시각, 폐기 시각 저장 |
 
-`practice_sessions.member_id`는 세션 owner를 식별한다. 세션과 피드백 API는 이 owner 검증을 통과해야 한다.
+`users.deleted_at`이 있으면 탈퇴 처리된 사용자다. refresh token은 원문이 아니라 hash로 저장한다.
+
+### Scenario 영역
+
+| 테이블 | 설명 |
+| --- | --- |
+| `categories` | Cafe, Airport, Hotel, Restaurant 같은 시나리오 카테고리 |
+| `scenarios` | 실제 연습 시나리오. 제목, 첫 질문, 목표, 상황 설명, AI 역할, 하트, 정렬 순서 저장 |
+| `scenario_slots` | 시나리오 성공 판단에 필요한 슬롯 정의와 AI evidencePolicy 저장 |
+| `user_scenario_progress` | 사용자별 시나리오 클리어 여부 저장 |
+
+`scenario_slots.evidence_policy`는 JSON 문자열을 `TEXT`로 저장한다. 현재 신규 슬롯은 가능한 evidencePolicy를 채우는 방향이다.
+
+### Session 영역
+
+| 테이블 | 설명 |
+| --- | --- |
+| `sessions` | 사용자별 대화 세션. 상태, 남은 하트, 완료 시각 저장 |
+| `session_turns` | 턴별 AI 질문, 번역 질문, 사용자 발화, sequence 저장 |
+| `session_slot_statuses` | 세션별 슬롯 충족 여부 저장 |
+
+세션 시작 시 시나리오 슬롯을 기준으로 `session_slot_statuses`가 생성된다. 사용자가 유효 답변을 제출하면 `ANSWER` 턴에서만 슬롯 상태가 갱신된다.
+
+### Feedback 영역
+
+| 테이블 | 설명 |
+| --- | --- |
+| `session_feedbacks` | 세션 단위 성공 여부, 이해 점수, 종합 피드백 |
+| `turn_feedbacks` | 각 턴별 피드백 필요 여부, 원어민식 이해, 모국어 해석, 개선 표현 |
+
+동기 피드백과 SSE 피드백 모두 완료 시 같은 테이블에 저장한다. 한 세션에는 피드백을 한 번만 생성할 수 있다.
+
+### NPS 영역
+
+| 테이블 | 설명 |
+| --- | --- |
+| `session_nps_responses` | 완료 세션에 대한 사용자별 1~5점 평가와 낮은 점수 사유 |
+
+`session_nps_responses`는 `(user_id, session_id)` unique 제약을 가진다. 같은 사용자는 같은 세션을 한 번만 평가할 수 있다.
+
+## evidencePolicy 구조
+
+`scenario_slots.evidence_policy`는 AI가 슬롯 근거를 검증할 때 참고하는 metadata다. 키워드 정답 목록이 아니라 의미 판단 방식과 대표 힌트를 전달하는 용도다.
+
+```json
+{
+  "mode": "semantic_evidence",
+  "hints": ["baggage", "luggage", "suitcase"],
+  "requiresEvidenceText": true,
+  "mustBeGroundedIn": "latest_user_utterance"
+}
+```
+
+필드 의미는 다음과 같다.
+
+| 필드 | 설명 |
+| --- | --- |
+| `mode` | `semantic_evidence`, `explicit_pattern`, `explicit_keyword` 중 하나 |
+| `hints` | AI가 참고할 대표 표현. 정답 단어 전체 목록이 아님 |
+| `requiresEvidenceText` | AI가 슬롯 후보 판단 시 근거 문구를 함께 제시해야 하는지 여부 |
+| `mustBeGroundedIn` | 근거가 있어야 하는 위치. 기본값은 `latest_user_utterance` |
+
+환승편 시나리오의 최신 슬롯은 다음과 같다.
+
+| name | 설명 |
+| --- | --- |
+| `missed_connection` | 사용자가 환승편을 이미 놓쳤거나 비행기가 이미 출발했다고 설명했는지 여부 |
+| `baggage_delay_reason` | 사용자가 수하물 지연이나 수하물 문제 때문에 환승편을 놓쳤다고 설명했는지 여부 |
+| `next_options_request` | 사용자가 다음 조치, 대체 항공편, 재예약 가능 여부를 물었는지 여부 |
+
+V8에서 `baggage_delay_reason`은 단독 `"bag"` 힌트를 제거하고, `items came out late`, `baggage took too long`, `delayed at baggage claim`처럼 수하물 지연 맥락이 있는 힌트를 추가했다.
 
 ## Seed 데이터
 
-MVP seed는 5개 카테고리와 10개 시나리오를 포함한다.
+현재 seed는 Cafe와 Airport 시나리오를 포함한다. 실제 진행 가능 카테고리는 `Airport`다.
 
-| 카테고리 | 예시 시나리오 |
+| 카테고리 | 시나리오 |
 | --- | --- |
-| 공항 | 입국 심사 통과하기, 수하물 위치 묻기 |
-| 호텔 | 호텔 체크인하기, 수건 요청하기 |
-| 카페 | 아이스 아메리카노 주문하기, 포장 주문하기 |
-| 식당 | 메뉴 추천받기, 계산 요청하기 |
-| 택시 | 목적지 말하기, 카드 결제 묻기 |
+| Cafe | 카페에서 주문하기, 카페에서 옵션 말하기, 카페에서 문제 해결하기 |
+| Airport | 공항에서 입국심사 받기, 공항에서 수하물 문제 해결하기, 환승편을 놓친 뒤 도움 요청하기 |
+
+Hotel, Restaurant 카테고리는 seed에 존재하지만 현재 홈 화면에서는 `COMING_SOON`으로 잠긴다.
 
 ## 새 migration 작성 규칙
 
@@ -79,6 +130,7 @@ NUMERIC(precision, scale)
 새 DB 변경을 만들 때는 다음을 함께 확인한다.
 
 1. Flyway migration이 PostgreSQL 문법으로 작성됐는지 확인한다.
-2. JPA entity mapping과 column 이름이 일치하는지 확인한다.
-3. 관련 통합 테스트가 H2 PostgreSQL 모드에서 통과하는지 확인한다.
-4. 기존 운영 데이터에 대한 영향과 rollback 전략을 PR에 적는다.
+2. H2 PostgreSQL 모드 테스트에서도 실행 가능한지 확인한다.
+3. JPA entity mapping과 column 이름이 일치하는지 확인한다.
+4. 관련 통합 테스트가 통과하는지 확인한다.
+5. 기존 운영 데이터에 대한 영향과 rollback 전략을 PR에 적는다.

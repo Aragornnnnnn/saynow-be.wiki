@@ -1,12 +1,15 @@
 # Deployment and Operations
 
-SayNow Backend는 GitHub Actions 수동 workflow로 운영 EC2에 배포한다. workflow는 jar를 빌드한 뒤 EC2에 업로드하고 systemd service를 재시작한다.
+SayNow Backend는 GitHub Actions 수동 workflow로 EC2에 배포한다. workflow는 jar를 빌드한 뒤 EC2에 업로드하고 systemd service를 재시작한다.
 
 ## 배포 workflow
 
-workflow 파일은 `.github/workflows/deploy-prod-ec2.yml`이다.
+| 환경 | workflow | SSM base path | GitHub Environment |
+| --- | --- | --- | --- |
+| dev | `.github/workflows/deploy-dev-ec2.yml` | `/saynow/develop` | `develop` |
+| prod | `.github/workflows/deploy-prod-ec2.yml` | `/saynow/prod` | `prod` |
 
-트리거는 수동 실행이다.
+두 workflow 모두 수동 실행이다.
 
 ```yaml
 on:
@@ -22,50 +25,76 @@ on:
 5. 현재 GitHub runner IP를 EC2 security group의 SSH ingress에 임시 허용한다.
 6. `EC2_SSH_KEY`를 검증하고 known hosts를 준비한다.
 7. 빌드된 jar를 EC2의 임시 경로로 업로드한다.
-8. EC2에서 SSM Parameter Store `/saynow/prod` 값을 읽어 `/opt/saynow/.env`를 만든다.
+8. EC2에서 SSM Parameter Store 값을 읽어 `/opt/saynow/.env`를 만든다.
 9. `/opt/saynow/app.jar`를 교체한다.
 10. `saynow-backend` systemd service를 생성 또는 갱신하고 재시작한다.
 11. `http://127.0.0.1:8080/actuator/health`를 최대 30회 확인한다.
 12. 성공과 실패와 관계없이 runner SSH ingress를 회수한다.
 
+## 최근 dev 배포 검증
+
+2026-05-30에 `develop` 브랜치 `5d254fb`를 dev에 배포했다.
+
+| 항목 | 값 |
+| --- | --- |
+| GitHub Actions run | `26681633434` |
+| commit | `5d254fb feat: 환승 시나리오 근거 힌트 보정` |
+| workflow 결과 | success |
+| 외부 health | `https://dev-saynow.p-e.kr/actuator/health`가 `UP` |
+| Flyway latest version | `8` |
+| Flyway latest success | `true` |
+
+dev DB에서 `baggage_delay_reason`, `next_options_request`의 V8 evidencePolicy 값이 반영된 것도 확인했다.
+
 ## GitHub Environment 설정
 
-GitHub `prod` Environment에는 다음 값이 필요하다.
+GitHub Environment에는 다음 값이 필요하다.
 
 | 종류 | 이름 | 설명 |
 | --- | --- | --- |
 | Secret | `EC2_SSH_KEY` | EC2 접속용 private key |
-| Variable | `EC2_HOST` | 운영 EC2 host |
+| Variable | `EC2_HOST` | EC2 host |
 | Variable | `EC2_USER` | SSH user |
 | Variable | `AWS_ROLE_ARN` | GitHub Actions OIDC로 assume할 AWS role |
 | Variable | `EC2_SECURITY_GROUP_ID` | runner SSH ingress를 임시 허용할 security group |
 
+Environment 이름을 사용하는 경우 IAM OIDC trust policy의 `sub`는 다음 형태가 된다.
+
+```text
+repo:<owner>/<repo>:environment:<environment-name>
+```
+
 ## SSM Parameter Store
 
-운영 런타임 환경 변수는 EC2 IAM Role 권한으로 SSM Parameter Store에서 읽는다. base path는 `/saynow/prod`다.
+런타임 환경 변수는 EC2 IAM Role 권한으로 SSM Parameter Store에서 읽는다.
 
 필수 parameter는 다음과 같다.
 
 | Parameter | 설명 |
 | --- | --- |
-| `/saynow/prod/DB_URL` | 운영 PostgreSQL JDBC URL |
-| `/saynow/prod/DB_USERNAME` | 운영 DB username |
-| `/saynow/prod/DB_PASSWORD` | 운영 DB password |
-| `/saynow/prod/SAYNOW_AUTH_TOKEN_SECRET` | SayNow token 서명 secret |
-| `/saynow/prod/SAYNOW_AUTH_OIDC_GOOGLE_AUDIENCES` | Google audience 허용 목록 |
-| `/saynow/prod/SAYNOW_AUTH_OIDC_KAKAO_AUDIENCES` | Kakao audience 허용 목록 |
+| `{basePath}/DB_URL` | PostgreSQL JDBC URL |
+| `{basePath}/DB_USERNAME` | DB username |
+| `{basePath}/DB_PASSWORD` | DB password |
+| `{basePath}/SAYNOW_AUTH_TOKEN_SECRET` | SayNow token 서명 secret |
+| `{basePath}/SAYNOW_AUTH_OIDC_GOOGLE_AUDIENCES` | Google audience 허용 목록 |
+| `{basePath}/SAYNOW_AUTH_OIDC_KAKAO_AUDIENCES` | Kakao audience 허용 목록 |
 
-선택 Sentry parameter는 다음과 같다.
+선택 parameter는 다음과 같다.
 
 | Parameter | 설명 |
 | --- | --- |
-| `/saynow/prod/SENTRY_ENABLED` | Sentry SDK 활성화 여부 |
-| `/saynow/prod/SENTRY_DSN` | Sentry project DSN. SecureString으로 저장한다 |
-| `/saynow/prod/SENTRY_ENVIRONMENT` | Sentry environment 이름. 운영 기본값은 `prod` |
-| `/saynow/prod/SENTRY_LOGS_ENABLED` | Sentry structured logs 활성화 여부 |
-| `/saynow/prod/SENTRY_RELEASE` | Sentry release 이름 |
+| `{basePath}/SAYNOW_AI_BASE_URL` | AI 서버 base URL |
+| `{basePath}/SAYNOW_AI_CLIENT_MODE` | `local` 또는 `remote` |
+| `{basePath}/SAYNOW_AUTH_OIDC_NONCE_REQUIRED` | OIDC nonce 검증 여부 |
+| `{basePath}/SAYNOW_CORS_ALLOWED_ORIGINS` | CORS 허용 origin 목록 |
+| `{basePath}/SAYNOW_OPENAPI_SERVER_URL` | Swagger server URL |
+| `{basePath}/SENTRY_ENABLED` | Sentry SDK 활성화 여부 |
+| `{basePath}/SENTRY_DSN` | Sentry project DSN. SecureString으로 저장한다 |
+| `{basePath}/SENTRY_ENVIRONMENT` | Sentry environment 이름 |
+| `{basePath}/SENTRY_LOGS_ENABLED` | Sentry structured logs 활성화 여부 |
+| `{basePath}/SENTRY_RELEASE` | Sentry release 이름 |
 
-workflow는 EC2에서 `SPRING_PROFILES_ACTIVE=prod`를 추가한다.
+workflow는 EC2에서 `SPRING_PROFILES_ACTIVE`를 환경별로 추가한다.
 
 ## Sentry 운영 관측성
 
@@ -83,7 +112,7 @@ Sentry는 운영 서버 오류와 연관 로그를 확인하기 위해 사용한
 | Request body | 전송하지 않음 |
 | 기본 PII | 전송하지 않음 |
 
-운영에서 Sentry를 켜려면 최소한 `/saynow/prod/SENTRY_DSN`을 설정해야 한다. 실제 DSN 값은 Wiki, README, PR 본문, 로그에 직접 쓰지 않는다.
+운영에서 Sentry를 켜려면 최소한 Sentry DSN을 설정해야 한다. 실제 DSN 값은 Wiki, README, PR 본문, 로그에 직접 쓰지 않는다.
 
 ## systemd service
 
@@ -102,20 +131,23 @@ Sentry는 운영 서버 오류와 연관 로그를 확인하기 위해 사용한
 배포 후 기본 확인은 health endpoint다.
 
 ```bash
-curl http://<EC2_HOST>:8080/actuator/health
+curl -fsS https://dev-saynow.p-e.kr/actuator/health
+curl -fsS https://saynow.p-e.kr/actuator/health
 ```
 
-Swagger UI는 현재 topology 기준으로 다음 경로에서 확인한다.
+Swagger UI는 환경별 도메인의 다음 경로에서 확인한다.
 
 ```text
-http://<EC2_HOST>:8080/swagger-ui.html
+/swagger-ui.html
 ```
+
+DB migration이 포함된 배포라면 `flyway_schema_history` latest version과 `success=true`도 함께 확인한다.
 
 ## 운영 원칙
 
 - secret 값은 GitHub Wiki, README, PR 본문, 로그에 직접 쓰지 않는다.
 - Sentry DSN은 public key 성격이지만 외부 이벤트 주입을 막기 위해 Parameter Store에서 관리한다.
-- SSM path 권한은 `/saynow/prod` base path와 `/saynow/prod/*` child path를 모두 고려한다.
-- OIDC trust policy의 `sub`는 GitHub Environment를 쓰면 `repo:<owner>/<repo>:environment:prod` 형태가 된다.
+- SSM path 권한은 base path와 child path를 모두 고려한다.
 - SSH ingress는 runner IP만 임시 허용하고 workflow 종료 시 회수한다.
 - 운영 장애 분석은 workflow 결과만 보지 말고 EC2의 `journalctl -u saynow-backend`와 actuator health를 함께 확인한다.
+- DB migration이 데이터 보정인 경우 health check와 함께 실제 seed 데이터 반영 여부를 조회한다.

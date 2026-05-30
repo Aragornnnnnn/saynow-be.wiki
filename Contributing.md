@@ -64,7 +64,8 @@ PR 작성 전 `.github/PULL_REQUEST_TEMPLATE.md`를 확인한다. PR에는 다�
 
 ```bash
 ./gradlew test --tests com.saynow.auth.SocialAuthApiIntegrationTest
-./gradlew test --tests com.saynow.practice.PracticeSessionApiIntegrationTest
+./gradlew test --tests com.saynow.scenario.ScenarioFlowIntegrationTest
+./gradlew test --tests com.saynow.session.infrastructure.ai.RemoteAiConversationClientTest
 ./gradlew test
 ```
 
