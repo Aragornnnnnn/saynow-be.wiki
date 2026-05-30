@@ -81,18 +81,20 @@ repo:<owner>/<repo>:environment:<environment-name>
 
 선택 parameter.
 
-| Parameter | 설명 |
-| --- | --- |
-| `{basePath}/SAYNOW_AI_BASE_URL` | AI 서버 base URL |
-| `{basePath}/SAYNOW_AI_CLIENT_MODE` | `local` 또는 `remote` |
-| `{basePath}/SAYNOW_AUTH_OIDC_NONCE_REQUIRED` | OIDC nonce 검증 여부 |
-| `{basePath}/SAYNOW_CORS_ALLOWED_ORIGINS` | CORS 허용 origin 목록 |
-| `{basePath}/SAYNOW_OPENAPI_SERVER_URL` | Swagger server URL |
-| `{basePath}/SENTRY_ENABLED` | Sentry SDK 활성화 여부 |
-| `{basePath}/SENTRY_DSN` | Sentry project DSN. SecureString으로 저장한다 |
-| `{basePath}/SENTRY_ENVIRONMENT` | Sentry environment 이름 |
-| `{basePath}/SENTRY_LOGS_ENABLED` | Sentry structured logs 활성화 여부 |
-| `{basePath}/SENTRY_RELEASE` | Sentry release 이름 |
+| Parameter | 적용 workflow | 설명 |
+| --- | --- | --- |
+| `{basePath}/SAYNOW_AI_BASE_URL` | dev | AI 서버 base URL |
+| `{basePath}/SAYNOW_AI_CLIENT_MODE` | dev | `local` 또는 `remote` |
+| `{basePath}/SAYNOW_AUTH_OIDC_NONCE_REQUIRED` | dev, prod | OIDC nonce 검증 여부 |
+| `{basePath}/SAYNOW_CORS_ALLOWED_ORIGINS` | dev, prod | CORS 허용 origin 목록 |
+| `{basePath}/SAYNOW_OPENAPI_SERVER_URL` | dev, prod | Swagger server URL |
+| `{basePath}/SENTRY_ENABLED` | dev, prod | Sentry SDK 활성화 여부 |
+| `{basePath}/SENTRY_DSN` | dev, prod | Sentry project DSN. SecureString으로 저장한다 |
+| `{basePath}/SENTRY_ENVIRONMENT` | dev, prod | Sentry environment 이름 |
+| `{basePath}/SENTRY_LOGS_ENABLED` | dev, prod | Sentry structured logs 활성화 여부 |
+| `{basePath}/SENTRY_RELEASE` | dev, prod | Sentry release 이름 |
+
+현재 prod workflow는 AI override parameter를 `.env`에 주입하지 않는다. prod에서 AI base URL이나 client mode를 SSM으로 바꾸려면 workflow의 optional parameter 목록을 먼저 갱신해야 한다.
 
 workflow는 EC2에서 `SPRING_PROFILES_ACTIVE`를 환경별로 추가한다.
 
