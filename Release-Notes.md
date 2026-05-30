@@ -56,8 +56,8 @@
 
 - 시나리오 6이 “환승편을 놓친 뒤 도움 요청하기”로 갱신됐다.
 - 시나리오 6 슬롯이 `missed_connection`, `baggage_delay_reason`, `next_options_request`로 재정의됐다.
-- `baggage_delay_reason`은 수하물 지연 맥락이 있는 표현을 evidencePolicy hint로 가진다.
-- `next_options_request`는 다음 조치, 대체 항공편, 재예약 요청 표현을 hint로 가진다.
+- `baggage_delay_reason`은 수하물 지연 맥락이 있는 표현을 evidencePolicy hint에 포함한다.
+- `next_options_request`는 다음 조치, 대체 항공편, 재예약 요청 표현을 hint에 포함한다.
 - feedback 요청에는 `evidencePolicy`를 포함하지 않고 기존 `slotName`, `description`, `filled` 구조를 유지한다.
 
 ### 수정

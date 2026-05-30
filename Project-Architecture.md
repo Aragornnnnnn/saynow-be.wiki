@@ -37,7 +37,7 @@ Client
   -> ApiResponse<T>
 ```
 
-Controller는 HTTP 요청과 응답 모양을 담당한다. 핵심 비즈니스 판단은 Service가 담당한다. Entity는 JPA mapping과 상태 변경 메서드를 가진다.
+Controller는 HTTP 요청과 응답 모양을 담당한다. 핵심 비즈니스 판단은 Service가 맡는다. Entity에는 JPA mapping과 상태 변경 메서드가 있다.
 
 ## 인증 구조
 
@@ -49,7 +49,7 @@ Controller는 HTTP 요청과 응답 모양을 담당한다. 핵심 비즈니스 
 4. Controller는 `@AuthenticationPrincipal AuthUserPrincipal`에서 `userId`를 꺼내 service에 전달한다.
 5. Service는 세션 owner와 현재 user가 같은지 확인한다.
 
-공개 API는 다음과 같다.
+공개 API.
 
 - `POST /api/v1/auth/social-login`
 - `POST /api/v1/auth/token/refresh`
@@ -73,7 +73,7 @@ Airport 카테고리 안에서는 display order 기준으로 순차 잠금이 �
 
 ## 세션 상태
 
-세션은 다음 상태를 가진다.
+세션 상태는 네 가지다.
 
 | 상태 | 의미 |
 | --- | --- |

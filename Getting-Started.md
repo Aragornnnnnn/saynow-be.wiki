@@ -33,7 +33,7 @@ password: postgres
 
 로컬 개발용 환경 변수 예시는 `.env.example`에 있다. 실제 운영 secret, DB password, OAuth key 원문은 GitHub Wiki와 repository에 기록하지 않는다.
 
-기본적으로 알아야 할 변수는 다음과 같다.
+기본적으로 알아야 할 변수.
 
 | 변수 | 설명 |
 | --- | --- |

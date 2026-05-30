@@ -20,7 +20,7 @@
 {number} {commitType}: {한글 메시지}
 ```
 
-예시는 다음과 같다.
+예시.
 
 ```text
 3 feat: 소셜 로그인 토큰 API 추가
@@ -60,7 +60,7 @@ PR 작성 전 `.github/PULL_REQUEST_TEMPLATE.md`를 확인한다. PR에는 다�
 
 변경 범위가 좁으면 관련 테스트를 먼저 실행하고, 마지막에 전체 테스트를 실행한다.
 
-예시는 다음과 같다.
+예시.
 
 ```bash
 ./gradlew test --tests com.saynow.auth.SocialAuthApiIntegrationTest

@@ -42,7 +42,7 @@ SAYNOW_AI_FEEDBACK_STREAM_TIMEOUT=180s
 
 사용자가 `POST /api/v1/sessions/{sessionId}/utterances`로 발화를 제출하면 백엔드는 AI 서버 `POST /api/v1/conversation/next-question`를 호출한다.
 
-백엔드가 보내는 핵심 정보는 다음과 같다.
+백엔드가 보내는 핵심 정보.
 
 | 필드 | 설명 |
 | --- | --- |
@@ -91,7 +91,7 @@ AI next-question 응답은 `filledSlots`와 `turnClassification`을 포함해야
 | `ASSISTANCE_REQUEST` | `filledSlots`를 무시하고 하트도 차감하지 않음 |
 | `INVALID_RESPONSE` | `filledSlots`를 무시하고 하트를 1 차감함 |
 
-이 정책은 세션 159, 160 계열의 동문서답/도움 요청 케이스를 막기 위해 고정됐다. 이번 작업에서 이 정책은 완화하지 않는다.
+이 정책은 세션 159, 160 계열의 동문서답과 도움 요청 케이스를 막으려고 고정했다. 이번 작업에서 이 정책은 완화하지 않는다.
 
 ## 환승편 시나리오 정책
 
@@ -103,7 +103,7 @@ AI next-question 응답은 `filledSlots`와 `turnClassification`을 포함해야
 | `baggage_delay_reason` | `semantic_evidence` | 수하물 문제나 수하물 지연 때문에 늦었다고 설명 |
 | `next_options_request` | `semantic_evidence` | 다음 조치, 대체편, 재예약, 도움을 요청 |
 
-dev 라이브 검증에서 확인한 기준 케이스는 다음과 같다.
+dev 라이브 검증에서 확인한 기준 케이스.
 
 | 사용자 발화 | 기대 |
 | --- | --- |
@@ -114,7 +114,7 @@ dev 라이브 검증에서 확인한 기준 케이스는 다음과 같다.
 
 ## Guide 흐름
 
-세션 중 사용자가 영어 표현, 문법, 단어, 뉘앙스에 대해 질문하면 백엔드는 AI 서버 `POST /api/v1/conversation/guide`를 호출한다.
+세션 중 사용자가 영어 표현, 문법, 단어, 뉘앙스를 물으면 백엔드는 AI 서버 `POST /api/v1/conversation/guide`를 호출한다.
 
 백엔드는 질문이 영어 학습 범위를 벗어나거나 프롬프트 탈취 성격이면 AI 서버를 호출하지 않고 고정 답변을 반환한다.
 
@@ -126,7 +126,7 @@ dev 라이브 검증에서 확인한 기준 케이스는 다음과 같다.
 
 세션이 `SUCCESS` 또는 `FAILURE`가 되면 백엔드는 AI 서버 `POST /api/v1/conversation/feedback` 또는 `POST /api/v1/conversation/feedback/stream`을 호출할 수 있다.
 
-백엔드가 보내는 핵심 정보는 다음과 같다.
+백엔드가 보내는 핵심 정보.
 
 | 필드 | 설명 |
 | --- | --- |
@@ -142,7 +142,7 @@ dev 라이브 검증에서 확인한 기준 케이스는 다음과 같다.
 
 ## Local AI Client
 
-`LocalAiConversationClient`는 외부 AI 서버 없이 테스트와 로컬 개발을 가능하게 한다. 일반 기능 개발에서는 local mode를 사용해 네트워크나 AI 서버 상태 때문에 테스트가 흔들리지 않도록 한다.
+`LocalAiConversationClient`를 쓰면 외부 AI 서버 없이 테스트와 로컬 개발을 할 수 있다. 일반 기능 개발에서는 local mode를 사용해 네트워크나 AI 서버 상태 때문에 테스트가 흔들리지 않도록 한다.
 
 ## Remote AI Client
 
@@ -164,10 +164,10 @@ dev 라이브 검증에서 확인한 기준 케이스는 다음과 같다.
 
 ## 운영 주의사항
 
-AI 품질 문제가 있을 때는 백엔드 코드를 먼저 고치기보다 다음을 확인한다.
+AI 품질 문제가 있을 때는 백엔드 코드를 먼저 고치기보다 아래 항목부터 본다.
 
-1. 백엔드가 보낸 payload에 `scenarioSituation`, `aiRole`, slot description, evidencePolicy가 충분한지 확인한다.
-2. AI 서버가 `turnClassification`을 어떤 값으로 반환했는지 확인한다.
-3. `ANSWER`가 아닌 턴에서 슬롯이 채워졌다고 보이면 BE가 무시했는지 DB를 확인한다.
-4. slot evidence가 최신 사용자 발화에 실제로 있는지 확인한다.
+1. 백엔드가 보낸 payload에 `scenarioSituation`, `aiRole`, slot description, evidencePolicy가 충분한지 본다.
+2. AI 서버가 `turnClassification`을 어떤 값으로 반환했는지 본다.
+3. `ANSWER`가 아닌 턴에서 슬롯이 채워졌다고 보이면 BE가 무시했는지 DB에서 확인한다.
+4. slot evidence가 최신 사용자 발화에 실제로 있는지 살펴본다.
 5. AI 서버의 next-question과 feedback log를 확인한다.

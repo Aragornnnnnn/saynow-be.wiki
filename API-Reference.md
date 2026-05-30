@@ -1,6 +1,6 @@
 # API Reference
 
-이 페이지는 현재 백엔드가 제공하는 주요 API를 사람이 읽기 쉬운 형태로 정리한다. 정확한 request와 response schema는 실행 중인 서버의 Swagger UI와 `/v3/api-docs`를 함께 확인한다.
+현재 백엔드의 주요 API를 사람이 읽기 쉽게 정리한 문서다. 정확한 request와 response schema는 실행 중인 서버의 Swagger UI와 `/v3/api-docs`를 함께 확인한다.
 
 ## 공통 규칙
 
@@ -14,7 +14,7 @@
 }
 ```
 
-오류 응답은 `success=false`, `data=null`, `error.code`, `error.message`를 가진다.
+오류 응답에는 `success=false`, `data=null`, `error.code`, `error.message`가 들어간다.
 
 ```json
 {
@@ -54,7 +54,7 @@ SSE 피드백 API는 `text/event-stream`을 직접 반환하므로 `ApiResponse<
 }
 ```
 
-provider는 현재 `GOOGLE`, `KAKAO`를 기준으로 한다. refresh token은 서버 DB에 원문이 아니라 hash로 저장한다.
+provider 값은 현재 `GOOGLE`, `KAKAO`를 쓴다. refresh token은 서버 DB에 원문이 아니라 hash로 저장한다.
 
 ## Scenario API
 
@@ -62,7 +62,7 @@ provider는 현재 `GOOGLE`, `KAKAO`를 기준으로 한다. refresh token은 �
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/scenarios` | 필요 | 카테고리별 시나리오 목록, 사용자별 클리어 여부, 잠금 여부 조회 |
 
-목록 응답의 주요 필드는 다음과 같다.
+목록 응답에서 주로 보는 필드.
 
 | 필드 | 설명 |
 | --- | --- |
@@ -96,7 +96,7 @@ provider는 현재 `GOOGLE`, `KAKAO`를 기준으로 한다. refresh token은 �
 
 요청 body는 없다. path의 `scenarioId`로 시작할 시나리오를 지정한다.
 
-응답 예시는 다음과 같다.
+응답 예시.
 
 ```json
 {
@@ -122,7 +122,7 @@ provider는 현재 `GOOGLE`, `KAKAO`를 기준으로 한다. refresh token은 �
 }
 ```
 
-응답의 핵심 필드는 다음과 같다.
+응답에서 중요한 필드.
 
 | 필드 | 설명 |
 | --- | --- |
@@ -133,7 +133,7 @@ provider는 현재 `GOOGLE`, `KAKAO`를 기준으로 한다. refresh token은 �
 | `heartDeducted` | 이번 턴에서 하트가 차감됐는지 여부 |
 | `turnClassification` | `ANSWER`, `ASSISTANCE_REQUEST`, `INVALID_RESPONSE` 중 하나 |
 
-턴 분류별 백엔드 정책은 다음과 같다.
+턴 분류별 백엔드 정책.
 
 | turnClassification | 슬롯 반영 | 하트 차감 |
 | --- | --- | --- |
@@ -176,7 +176,7 @@ provider는 현재 `GOOGLE`, `KAKAO`를 기준으로 한다. refresh token은 �
 | `POST` | `/api/v1/sessions/{sessionId}/feedback` | 필요 | 완료된 세션의 종합 피드백과 턴별 피드백 생성 |
 | `POST` | `/api/v1/sessions/{sessionId}/feedback/stream` | 필요 | AI 피드백 SSE 이벤트를 프론트로 중계하고 완료 시 저장 |
 
-동기 피드백 응답의 주요 필드는 다음과 같다.
+동기 피드백 응답에서 주로 보는 필드.
 
 | 필드 | 설명 |
 | --- | --- |
@@ -202,9 +202,9 @@ SSE 피드백은 AI 서버 이벤트를 다음 기준으로 중계한다.
 
 | Method | Path | Auth | 설명 |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/sessions/{sessionId}/nps` | 필요 | 완료된 세션에 대해 1~5점 평가 제출 |
+| `POST` | `/api/v1/sessions/{sessionId}/nps` | 필요 | 완료된 세션을 1~5점으로 평가 |
 
-요청 예시는 다음과 같다.
+요청 예시.
 
 ```json
 {
@@ -213,7 +213,7 @@ SSE 피드백은 AI 서버 이벤트를 다음 기준으로 중계한다.
 }
 ```
 
-규칙은 다음과 같다.
+제출 규칙.
 
 - `score`는 1~5 범위다.
 - 진행 중 세션은 평가할 수 없다.

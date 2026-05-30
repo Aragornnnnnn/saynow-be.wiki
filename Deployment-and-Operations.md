@@ -68,7 +68,7 @@ repo:<owner>/<repo>:environment:<environment-name>
 
 런타임 환경 변수는 EC2 IAM Role 권한으로 SSM Parameter Store에서 읽는다.
 
-필수 parameter는 다음과 같다.
+필수 parameter.
 
 | Parameter | 설명 |
 | --- | --- |
@@ -79,7 +79,7 @@ repo:<owner>/<repo>:environment:<environment-name>
 | `{basePath}/SAYNOW_AUTH_OIDC_GOOGLE_AUDIENCES` | Google audience 허용 목록 |
 | `{basePath}/SAYNOW_AUTH_OIDC_KAKAO_AUDIENCES` | Kakao audience 허용 목록 |
 
-선택 parameter는 다음과 같다.
+선택 parameter.
 
 | Parameter | 설명 |
 | --- | --- |
@@ -98,9 +98,9 @@ workflow는 EC2에서 `SPRING_PROFILES_ACTIVE`를 환경별로 추가한다.
 
 ## Sentry 운영 관측성
 
-Sentry는 운영 서버 오류와 연관 로그를 확인하기 위해 사용한다. 운영 profile에서 `SENTRY_DSN`이 주입되면 Sentry로 이벤트를 전송한다.
+Sentry는 운영 서버 오류와 연관 로그를 보기 위해 사용한다. 운영 profile에서 `SENTRY_DSN`이 주입되면 Sentry로 이벤트를 전송한다.
 
-수집 기준은 다음과 같다.
+수집 기준.
 
 | 항목 | 기준 |
 | --- | --- |

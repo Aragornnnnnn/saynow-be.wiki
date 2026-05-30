@@ -28,7 +28,7 @@ SayNow Backend는 영어 회화 연습 서비스 SayNow의 Spring Boot 기반 AP
 7. 백엔드는 `turnClassification=ANSWER`일 때만 슬롯을 반영하고, `INVALID_RESPONSE`일 때만 하트를 차감한다.
 8. 모든 슬롯이 채워지면 세션은 `SUCCESS`, 하트가 0이 되면 `FAILURE`가 된다.
 9. 완료된 세션은 `POST /api/v1/sessions/{sessionId}/feedback` 또는 `/feedback/stream`으로 최종 피드백을 생성한다.
-10. 사용자는 완료 세션에 대해 `POST /api/v1/sessions/{sessionId}/nps`로 1~5점 평가를 제출할 수 있다.
+10. 사용자는 완료 세션을 `POST /api/v1/sessions/{sessionId}/nps`로 1~5점 평가할 수 있다.
 
 ## 최근 핵심 변경
 
