@@ -89,7 +89,8 @@ http://localhost:8080/swagger-ui.html
 ./gradlew test --tests com.saynow.scenario.ScenarioFlowIntegrationTest
 ./gradlew test --tests com.saynow.scenario.ScenarioSchemaIntegrationTest
 ./gradlew test --tests com.saynow.session.infrastructure.ai.RemoteAiConversationClientTest
-./gradlew test --tests com.saynow.feedback.FeedbackStreamIntegrationTest
+./gradlew test --tests com.saynow.OpenApiIntegrationTest
+./gradlew test --tests com.saynow.DevOpenApiIntegrationTest
 ./gradlew test --tests com.saynow.auth.SocialAuthApiIntegrationTest
 ```
 
@@ -112,8 +113,8 @@ SAYNOW_AI_CLIENT_MODE=remote ./gradlew bootRun
 ## 로컬에서 주요 흐름 확인
 
 1. `POST /api/v1/auth/social-login`으로 로그인한다.
-2. `GET /api/v1/scenarios`로 Airport 시나리오 목록과 잠금 상태를 확인한다.
+2. `GET /api/v1/scenarios`로 Free Talk 시나리오 목록과 잠금 상태를 확인한다.
 3. `POST /api/v1/scenarios/{scenarioId}/sessions`로 세션을 시작한다.
-4. `POST /api/v1/sessions/{sessionId}/utterances`로 사용자 발화를 제출한다.
-5. 세션 완료 후 `GET /api/v1/sessions/{sessionId}/result`로 성공 또는 실패를 확인한다.
-6. `POST /api/v1/sessions/{sessionId}/feedback` 또는 `/feedback/stream`으로 피드백을 생성한다.
+4. `POST /api/v1/sessions/{sessionId}/utterances`로 사용자 발화를 4번 제출한다.
+5. `POST /api/v1/sessions/{sessionId}/feedback`으로 최종 피드백을 생성한다.
+6. 필요하면 `POST /api/v1/sessions/{sessionId}/nps`로 세션 평가를 남긴다.
