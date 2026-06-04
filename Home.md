@@ -4,15 +4,15 @@ SayNow Backend는 영어 회화 연습 서비스 SayNow의 Spring Boot API 서�
 
 ## 한 줄 결론
 
-현재 Wiki 기준은 2026-06-03 `feat/3-mvp` 배포 상태다. 3차 MVP는 슬롯과 하트가 아니라, 시나리오별 고정 질문 4개와 AI 캐시 기반 피드백 품질에 맞춰져 있다.
+현재 Wiki 기준은 2026-06-04 `feat/3-mvp` 성능 안정화 배포 상태다. 3차 MVP는 슬롯과 하트가 아니라, 시나리오별 고정 질문 4개와 AI 캐시 기반 피드백 품질에 맞춰져 있다.
 
 ## 현재 기준
 
 | 항목 | 내용 |
 | --- | --- |
 | 기준 branch | `feat/3-mvp` |
-| 최신 배포 commit | `acec294 fix: dev Swagger 도메인 보정` |
-| dev 배포 run | `26830930163` |
+| 최신 배포 commit | `8b59665 docs: 3차 MVP 성능 안정화 기록 추가` |
+| dev 배포 run | `26894418037` |
 | active dev URL | `https://saynow.p-e.kr` |
 | API 문서 | `https://saynow.p-e.kr/swagger-ui.html`, `https://saynow.p-e.kr/v3/api-docs` |
 | 기본 검증 | `./gradlew test` |
@@ -51,6 +51,9 @@ SayNow Backend는 영어 회화 연습 서비스 SayNow의 Spring Boot API 서�
 | 2026-06-03 | AI `session-feedback` 409 응답을 `FEEDBACK_NOT_READY` 409로 전달한다 |
 | 2026-06-03 | `FEEDBACK_GENERATION_FAILED`는 명세대로 503을 반환한다 |
 | 2026-06-03 | active dev Swagger server URL을 `https://saynow.p-e.kr`로 보정했다 |
+| 2026-06-04 | AI 원격 호출을 DB 트랜잭션 밖으로 분리해 세션 발화와 최종 피드백 경로를 안정화했다 |
+| 2026-06-04 | 시나리오 목록 조회는 첫 질문만 읽고, 최종 피드백 재조회는 저장된 결과를 바로 반환하도록 줄였다 |
+| 2026-06-04 | `develop` 재배포 run `26894418037`이 성공했고 health와 OpenAPI server URL을 확인했다 |
 
 ## Wiki 목차
 

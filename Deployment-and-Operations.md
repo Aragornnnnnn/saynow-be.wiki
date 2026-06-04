@@ -44,13 +44,13 @@ dev profile은 이전 개발 도메인 `https://dev-saynow.p-e.kr`가 주입돼�
 
 ## 최근 dev 배포
 
-2026-06-03에 `feat/3-mvp`를 dev에 배포했다.
+2026-06-04에 `feat/3-mvp` 성능 안정화 커밋 묶음을 `develop`에 반영하고 dev에 다시 배포했다.
 
 | 항목 | 값 |
 | --- | --- |
-| 최종 commit | `acec294 fix: dev Swagger 도메인 보정` |
-| 직전 기능 commit | `8ea5dcd feat: 피드백 API 새 명세 반영` |
-| workflow run | `26830930163` |
+| 최종 commit | `8b59665 docs: 3차 MVP 성능 안정화 기록 추가` |
+| 주요 성능 commit | `9bc3864`, `3fd5bf4`, `ca7ab2e` |
+| workflow run | `26894418037` |
 | 결과 | `success` |
 | health | `200`, `UP` |
 | OpenAPI server URL | `https://saynow.p-e.kr` |
@@ -61,9 +61,15 @@ dev profile은 이전 개발 도메인 `https://dev-saynow.p-e.kr`가 주입돼�
 | --- | --- |
 | `originalQuestion` | OpenAPI 예시에 있음 |
 | `feedbackDetail` | OpenAPI 예시에 있음 |
-| `plusOneExpression` | OpenAPI 예시에서 제거됨 |
+| `betterExpression` | OpenAPI 예시에 있음 |
 | `FEEDBACK_NOT_READY` | 409 예시 있음 |
 | `FEEDBACK_GENERATION_FAILED` | 503 예시 있음 |
+
+이전 2026-06-03 배포 run은 `26830930163`이다.
+당시에는 피드백 API 새 명세와 Swagger server URL 보정을 확인했다.
+
+Actions 로그에는 Node.js 20 deprecation warning이 남아 있다.
+현재 배포는 성공하지만, `actions/checkout`, `actions/setup-java`, AWS credentials action은 별도 작업으로 버전을 확인한다.
 
 ## 배포 전 확인
 

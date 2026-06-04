@@ -39,6 +39,15 @@ Client
 
 Controller는 HTTP 요청과 응답 모양을 맡는다. 핵심 판단은 Service에 있다. Entity는 JPA mapping과 상태 변경 메서드를 가진다.
 
+## 서비스 트랜잭션 기준
+
+Service는 DB 조회와 원격 AI 호출을 한 트랜잭션 안에 묶지 않는다.
+세션 발화 제출과 최종 피드백 생성은 읽기, 원격 호출, 쓰기 순서로 나뉜다.
+이렇게 두면 AI 서버가 늦게 응답해도 DB 커넥션 점유 시간이 짧다.
+
+시나리오 목록처럼 자주 읽는 화면 데이터는 필요한 만큼만 조회한다.
+3차 MVP 목록 API는 `scenario_questions` 전체가 아니라 `sequence=1` 질문만 읽어 `firstQuestionPreview`를 만든다.
+
 ## 인증 구조
 
 보호 API는 Spring Security 기반으로 동작한다.

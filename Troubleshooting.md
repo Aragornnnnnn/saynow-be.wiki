@@ -1,6 +1,6 @@
 # Troubleshooting
 
-이 페이지는 SayNow Backend에서 자주 생기는 문제와 확인 순서를 정리한다. 현재 기준은 2026-06-03 3차 MVP 배포 상태다.
+이 페이지는 SayNow Backend에서 자주 생기는 문제와 확인 순서를 정리한다. 현재 기준은 2026-06-04 3차 MVP 성능 안정화 배포 상태다.
 
 ## 로컬 실행이 DB 연결에서 실패함
 
@@ -100,6 +100,18 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 ```bash
 SAYNOW_AI_CLIENT_MODE=local ./gradlew bootRun
 ```
+
+## AI 호출 중 DB 커넥션 점유가 의심됨
+
+2026-06-04 기준 세션 발화 제출과 최종 피드백 생성의 원격 AI 호출은 트랜잭션 밖에서 실행된다.
+같은 문제가 다시 의심되면 먼저 현재 배포 commit이 `8b59665` 이후인지 확인한다.
+
+확인할 내용.
+
+1. `SessionService`에서 문맥 조회, AI 호출, 저장 트랜잭션이 분리돼 있는지 확인한다.
+2. `FeedbackService`에서 AI `session-feedback` 호출이 저장 트랜잭션 밖에 있는지 확인한다.
+3. `./gradlew test`로 트랜잭션 분리 회귀 테스트가 통과하는지 확인한다.
+4. DB 커넥션 풀 지표와 AI latency를 같이 본다.
 
 ## Swagger가 잘못된 서버 URL을 보여줌
 
