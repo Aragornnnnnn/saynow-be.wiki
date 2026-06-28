@@ -12,6 +12,46 @@
 | dev 배포 | GitHub Actions `Deploy Dev EC2` 수동 실행 |
 | prod 배포 | GitHub Actions `Deploy Prod EC2` 수동 실행 |
 
+## v0.10.0 - 2026-06-28 미국인 대상 한국어 회화와 AI 서비스 대상 분리
+
+### 변경
+
+- BE-AI 요청 DTO에 `serviceAudience`를 추가했다.
+- `next-question`, `closing-message`, `turn-feedback`, `session-feedback` 요청의 `scenario.serviceAudience`를 설정값으로 채운다.
+- 공통 기본값은 `KOREAN_LEARNER`로 유지하고, prod profile은 `AMERICAN_LEARNER`를 사용한다.
+- FE-BE API는 변경하지 않았다.
+- DB 시간 생성 기준을 `Asia/Seoul`로 맞췄다.
+- 세션 마지막 발화 뒤 AI `closing-message` 응답을 `nextTurn`으로 반환한다.
+- 최종 피드백은 `highlightMessage`, `correctionExpression`, `correctionReason`, `benchmarkMessage` 구조를 사용한다.
+
+### 운영 seed
+
+- prod DB에는 `Korean Social` 카테고리와 미국인 대상 한국어 회화 시나리오 3개를 one-off SQL로 적용했다.
+- 시나리오 제목은 영어로 저장한다.
+- `scenario_questions.question_en`은 한국어 질문이고, `question_ko`는 영어 번역이다.
+- 2026-06-27 DB 직접 조회에서 제공된 질문 12개와 DB 값의 불일치가 없었다.
+
+### 운영 영향
+
+- 기준 commit은 `0fdf616 feat: AI 요청 서비스 대상 구분값 추가`이다.
+- prod 공개 URL은 `https://dev-saynow.p-e.kr`이다.
+- develop 공개 URL은 `https://saynow.p-e.kr`이다.
+- 2026-06-28 기준 두 도메인의 `/actuator/health`는 `UP`이었다.
+
+### 알려진 점검 포인트
+
+- 2026-06-27 live smoke에서 초기 DB 질문은 미국인 대상 언어 방향과 일치했다.
+- 같은 smoke에서 AI 서버가 생성한 다음 질문과 GOOD `feedbackDetail`에는 언어 혼합이 있었다.
+- AI 서버 수정 뒤 `serviceAudience=AMERICAN_LEARNER` payload로 전체 시나리오 스모크를 다시 돌린다.
+
+### 검증
+
+- `./gradlew test`.
+- `RemoteAiConversationClientTest`로 `serviceAudience` payload 매핑을 확인했다.
+- prod DB 직접 조회로 시나리오 3개와 질문 12개를 확인했다.
+- `https://dev-saynow.p-e.kr/actuator/health`.
+- `https://dev-saynow.p-e.kr/v3/api-docs`.
+
 ## v0.9.1 - 2026-06-04 3차 MVP 성능 안정화와 develop 재배포
 
 ### 변경

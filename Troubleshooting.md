@@ -1,6 +1,6 @@
 # Troubleshooting
 
-이 페이지는 SayNow Backend에서 자주 생기는 문제와 확인 순서를 정리한다. 현재 기준은 2026-06-04 3차 MVP 성능 안정화 배포 상태다.
+이 페이지는 SayNow Backend에서 자주 생기는 문제와 확인 순서를 정리한다. 현재 기준은 2026-06-28 main/prod의 미국인 대상 한국어 회화 운영 상태다.
 
 ## 로컬 실행이 DB 연결에서 실패함
 
@@ -52,7 +52,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 
 - 세션을 만든 계정과 조회하는 계정이 같은지 확인한다.
 - 테스트에서 여러 임시 사용자를 만들었다면 access token을 혼동하지 않았는지 확인한다.
-- 시나리오 시작 시 `SCENARIO_LOCKED`라면 이전 Free Talk 시나리오를 먼저 완료해야 한다.
+- 시나리오 시작 시 `SCENARIO_LOCKED`라면 이전 시나리오를 먼저 완료해야 한다.
 
 ## 사용자 발화 제출이 400으로 실패함
 
@@ -60,7 +60,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 
 ```json
 {
-  "userUtterance": "I like pizza because it is spicy."
+  "userUtterance": "오랜만이에요! 잘 지냈어요."
 }
 ```
 
@@ -70,6 +70,17 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 - `userUtterance`가 비어 있지 않은지 확인한다.
 - 이미 완료되거나 중도 종료된 세션에 제출한 것은 아닌지 확인한다.
 - 세션 owner의 access token으로 호출했는지 확인한다.
+
+## 네 번째 발화 뒤 nextTurn이 없거나 질문처럼 보임
+
+현재 계약에서는 네 번째 발화 뒤에도 `nextTurn`이 내려온다. 이 값은 다음 질문이 아니라 AI `closing-message`가 만든 종료 멘트다.
+
+확인할 내용.
+
+1. `SAYNOW_AI_CLOSING_MESSAGE_PATH`가 `/api/v1/conversation/closing-message`인지 확인한다.
+2. AI 응답에 `aiMessage`, `translatedMessage`, `innerThought`, `innerThoughtType`이 있는지 확인한다.
+3. `session_turns`에 `sequence=5`, `user_utterance=null`인 종료 멘트 row가 저장됐는지 확인한다.
+4. 최종 피드백 대상에는 사용자 발화가 있는 4개 턴만 포함되는지 확인한다.
 
 ## 최종 피드백이 409를 반환함
 
@@ -89,11 +100,11 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 확인 순서.
 
 1. `SAYNOW_AI_CLIENT_MODE`가 `remote`인지 확인한다.
-2. `SAYNOW_AI_BASE_URL`이 현재 dev AI 서버를 가리키는지 확인한다.
+2. `SAYNOW_AI_BASE_URL`이 현재 대상 AI 서버를 가리키는지 확인한다.
 3. AI 서버 health endpoint가 살아 있는지 확인한다.
-4. AI 서버의 `/api/v1/conversation/turn-feedback`, `/api/v1/conversation/session-feedback` 계약이 BE payload와 맞는지 확인한다.
+4. AI 서버의 `turn-feedback`, `session-feedback` 계약이 BE payload와 맞는지 확인한다.
 5. AI 응답의 `turnId`가 요청한 `expectedTurnIds`와 같은지 확인한다.
-6. `feedbackDetail`이 비어 있지 않은지 확인한다.
+6. `GOOD`과 `NEEDS_IMPROVEMENT`의 필드 조합이 BE 검증 규칙과 맞는지 확인한다.
 
 로컬 개발 중이면 먼저 local mode로 재현 여부를 분리한다.
 
@@ -101,10 +112,21 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 SAYNOW_AI_CLIENT_MODE=local ./gradlew bootRun
 ```
 
+## 미국인 대상인데 AI 응답 언어가 섞임
+
+prod/main 서비스는 `AMERICAN_LEARNER`를 사용한다. 미국인 대상 계약에서는 `aiQuestion`, `aiMessage`, `correctionExpression`이 한국어여야 한다. `translatedQuestion`, `translatedMessage`, `feedbackDetail`, `correctionReason`은 영어여야 한다. `benchmarkMessage`는 GOOD 턴이어도 `null`이어야 한다.
+
+확인할 내용.
+
+1. prod profile이 `saynow.ai.service-audience=AMERICAN_LEARNER`인지 확인한다.
+2. 원격 AI 요청 payload의 `scenario.serviceAudience`가 `AMERICAN_LEARNER`인지 확인한다.
+3. DB 첫 질문은 `question_en=한국어`, `question_ko=영어`인지 확인한다.
+4. 언어가 섞인 값이 DB 고정 질문인지, AI 서버가 생성한 `next-question` 또는 `closing-message` 응답인지 분리한다.
+5. 2026-06-27 live smoke에서는 DB 첫 질문은 정상이었고 AI 생성 다음 질문과 GOOD `feedbackDetail`에서 언어 혼합이 확인됐다.
+
 ## AI 호출 중 DB 커넥션 점유가 의심됨
 
-2026-06-04 기준 세션 발화 제출과 최종 피드백 생성의 원격 AI 호출은 트랜잭션 밖에서 실행된다.
-같은 문제가 다시 의심되면 먼저 현재 배포 commit이 `8b59665` 이후인지 확인한다.
+세션 발화 제출과 최종 피드백 생성의 원격 AI 호출은 트랜잭션 밖에서 실행된다.
 
 확인할 내용.
 
@@ -115,23 +137,29 @@ SAYNOW_AI_CLIENT_MODE=local ./gradlew bootRun
 
 ## Swagger가 잘못된 서버 URL을 보여줌
 
-현재 active dev Swagger server URL은 `https://saynow.p-e.kr`이다.
+현재 확인된 URL은 다음과 같다.
+
+| 구분 | URL |
+| --- | --- |
+| prod | `https://dev-saynow.p-e.kr` |
+| develop | `https://saynow.p-e.kr` |
 
 확인할 내용.
 
-- `GET https://saynow.p-e.kr/v3/api-docs`의 `servers[0].url`을 확인한다.
-- dev profile에서 이전 도메인 `https://dev-saynow.p-e.kr`가 주입돼도 `https://saynow.p-e.kr`로 보정돼야 한다.
-- 배포 뒤 값이 다시 틀어지면 `SAYNOW_OPENAPI_SERVER_URL`, `application-dev.yml`, `OpenApiConfig`를 같이 확인한다.
+- 대상 도메인의 `/v3/api-docs`에서 `servers[0].url`을 확인한다.
+- SSM의 `SAYNOW_OPENAPI_SERVER_URL`이 대상 공개 URL과 맞는지 확인한다.
+- 배포 뒤 값이 다시 틀어지면 `SAYNOW_OPENAPI_SERVER_URL`, profile YAML, `OpenApiConfig`를 같이 확인한다.
 
 ## Wiki나 문서가 코드와 다름
 
-3차 MVP 전환 과정에서 예전 슬롯, 하트, guide, feedback SSE 설명이 남아 있을 수 있다.
+3차 MVP 전환과 미국인 대상 모드 전환 과정에서 예전 슬롯, 하트, guide, feedback SSE, Free Talk 영어 회화 설명이 남아 있을 수 있다.
 
 확인 순서.
 
 1. 실행 중인 `/v3/api-docs`를 먼저 본다.
 2. controller와 DTO를 확인한다.
 3. Flyway migration 최신 version을 확인한다.
-4. Wiki 문서를 갱신한다.
+4. 운영 DB one-off seed 여부를 확인한다.
+5. Wiki 문서를 갱신한다.
 
-현재 코드가 문서보다 우선이다.
+현재 코드와 운영 DB가 문서보다 우선이다.

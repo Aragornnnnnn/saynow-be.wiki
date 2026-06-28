@@ -46,6 +46,8 @@ password: postgres
 | `SAYNOW_AUTH_OIDC_KAKAO_AUDIENCES` | Kakao ID Token audience 허용 목록 |
 | `SAYNOW_AI_CLIENT_MODE` | `local` 또는 `remote` |
 | `SAYNOW_AI_BASE_URL` | 원격 AI 서버 base URL |
+| `SAYNOW_AI_SERVICE_AUDIENCE` | AI 요청 대상 서비스. 기본값은 `KOREAN_LEARNER` |
+| `SAYNOW_TIME_ZONE` | 앱과 DB 세션 시간대. 기본값은 `Asia/Seoul` |
 | `SAYNOW_CORS_ALLOWED_ORIGINS` | CORS 허용 origin 목록 |
 | `SAYNOW_OPENAPI_SERVER_URL` | Swagger server URL |
 
@@ -92,6 +94,7 @@ http://localhost:8080/swagger-ui.html
 ./gradlew test --tests com.saynow.OpenApiIntegrationTest
 ./gradlew test --tests com.saynow.DevOpenApiIntegrationTest
 ./gradlew test --tests com.saynow.auth.SocialAuthApiIntegrationTest
+./gradlew test --tests com.saynow.appversion.AppVersionApiIntegrationTest
 ```
 
 ## 로컬 AI 모드와 원격 AI 모드
@@ -108,13 +111,20 @@ SAYNOW_AI_CLIENT_MODE=local ./gradlew bootRun
 SAYNOW_AI_CLIENT_MODE=remote ./gradlew bootRun
 ```
 
+미국인 대상 한국어 회화 모드를 로컬에서 강제로 확인하려면 다음 환경 변수를 같이 준다.
+
+```bash
+SAYNOW_AI_CLIENT_MODE=remote SAYNOW_AI_SERVICE_AUDIENCE=AMERICAN_LEARNER ./gradlew bootRun
+```
+
 원격 모드는 AI 서버와 네트워크 상태에 영향을 받으므로 일반 개발과 테스트에서는 `local`을 기본으로 둔다.
 
 ## 로컬에서 주요 흐름 확인
 
 1. `POST /api/v1/auth/social-login`으로 로그인한다.
-2. `GET /api/v1/scenarios`로 Free Talk 시나리오 목록과 잠금 상태를 확인한다.
+2. `GET /api/v1/scenarios`로 시나리오 목록과 잠금 상태를 확인한다.
 3. `POST /api/v1/scenarios/{scenarioId}/sessions`로 세션을 시작한다.
 4. `POST /api/v1/sessions/{sessionId}/utterances`로 사용자 발화를 4번 제출한다.
-5. `POST /api/v1/sessions/{sessionId}/feedback`으로 최종 피드백을 생성한다.
-6. 필요하면 `POST /api/v1/sessions/{sessionId}/nps`로 세션 평가를 남긴다.
+5. 네 번째 발화 응답에서 `nextTurn`으로 종료 멘트가 내려오는지 확인한다.
+6. `POST /api/v1/sessions/{sessionId}/feedback`으로 최종 피드백을 생성한다.
+7. 필요하면 `POST /api/v1/sessions/{sessionId}/nps`로 세션 평가를 남긴다.

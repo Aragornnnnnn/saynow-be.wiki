@@ -6,6 +6,7 @@ SayNow Backend는 기능 기준 package 구조를 사용한다. Controller, Serv
 
 ```text
 com.saynow
+├── appversion
 ├── auth
 ├── common
 ├── feedback
@@ -18,12 +19,13 @@ com.saynow
 
 | 패키지 | 책임 |
 | --- | --- |
+| `appversion` | 앱 빌드 번호 기준 강제 업데이트와 소프트 업데이트 판단 |
 | `auth` | 소셜 로그인, OIDC ID Token 검증, access token과 refresh token 관리 |
 | `scenario` | 카테고리별 시나리오 목록, 고정 질문, 사용자별 완료 여부 |
-| `session` | 세션 시작, 사용자 발화 제출, 다음 질문 진행, 중도 종료 |
+| `session` | 세션 시작, 사용자 발화 제출, 다음 질문 진행, 종료 멘트 저장, 중도 종료 |
 | `feedback` | 완료 세션의 최종 피드백 생성과 저장 |
 | `nps` | 완료 세션에 대한 1~5점 평가 수집 |
-| `common` | 공통 응답, 예외, OpenAPI, CORS, Sentry, JPA base entity |
+| `common` | 공통 응답, 예외, OpenAPI, CORS, Sentry, JPA base entity, 시간대 설정 |
 
 ## 요청 처리 흐름
 
@@ -41,12 +43,9 @@ Controller는 HTTP 요청과 응답 모양을 맡는다. 핵심 판단은 Servic
 
 ## 서비스 트랜잭션 기준
 
-Service는 DB 조회와 원격 AI 호출을 한 트랜잭션 안에 묶지 않는다.
-세션 발화 제출과 최종 피드백 생성은 읽기, 원격 호출, 쓰기 순서로 나뉜다.
-이렇게 두면 AI 서버가 늦게 응답해도 DB 커넥션 점유 시간이 짧다.
+Service는 DB 조회와 원격 AI 호출을 한 트랜잭션 안에 묶지 않는다. 세션 발화 제출과 최종 피드백 생성은 읽기, 원격 호출, 쓰기 순서로 나뉜다. 이렇게 두면 AI 서버가 늦게 응답해도 DB 커넥션 점유 시간이 짧다.
 
-시나리오 목록처럼 자주 읽는 화면 데이터는 필요한 만큼만 조회한다.
-3차 MVP 목록 API는 `scenario_questions` 전체가 아니라 `sequence=1` 질문만 읽어 `firstQuestionPreview`를 만든다.
+시나리오 목록처럼 자주 읽는 화면 데이터는 필요한 만큼만 조회한다. 목록 API는 `scenario_questions` 전체가 아니라 `sequence=1` 질문만 읽어 `firstQuestionPreview`를 만든다.
 
 ## 인증 구조
 
@@ -60,26 +59,29 @@ Service는 DB 조회와 원격 AI 호출을 한 트랜잭션 안에 묶지 않�
 
 공개 API.
 
-- `POST /api/v1/auth/social-login`
-- `POST /api/v1/auth/token/refresh`
-- `POST /api/v1/auth/logout`
-- Swagger와 actuator endpoint
+- `POST /api/v1/auth/social-login`.
+- `POST /api/v1/auth/token/refresh`.
+- `POST /api/v1/auth/logout`.
+- `GET /api/v1/app-versions/check`.
+- Swagger와 actuator endpoint.
 
 시나리오 목록, 세션, 피드백, NPS, 회원 탈퇴 API는 인증이 필요하다.
 
 ## 시나리오 구조
 
-3차 MVP의 시나리오는 주제형 Free Talk다. 각 시나리오는 `scenario_questions`에 저장된 고정 질문 4개를 가진다.
+현재 prod 운영 시나리오는 미국인 대상 한국어 회화다. 각 시나리오는 `scenario_questions`에 저장된 고정 질문 4개를 가진다.
 
-현재 진행 가능한 시나리오.
+현재 prod에서 진행 가능한 시나리오.
 
-| ID | 제목 | 질문 수 |
-| --- | --- | --- |
-| 1 | 음식 취향 이야기하기 | 4 |
-| 2 | 여행 경험 이야기하기 | 4 |
-| 3 | 일상 루틴 이야기하기 | 4 |
+| ID | 제목 | 카테고리 | 질문 수 |
+| --- | --- | --- | --- |
+| 1 | `Video Call Fan Signing Event` | `Korean Social` | 4 |
+| 2 | `One-on-One Chat with a Fellow Fan` | `Korean Social` | 4 |
+| 3 | `First Date with a Korean Person` | `Korean Social` | 4 |
 
 사용자가 앞 시나리오를 완료하면 다음 시나리오 잠금이 풀린다.
+
+운영 DB는 기존 런타임 매핑과의 호환 때문에 `question_en`에 한국어 질문을, `question_ko`에 영어 번역을 저장한다. FE 응답에서는 각각 `aiQuestion`, `translatedQuestion`으로 내려간다.
 
 ## 세션 상태
 
@@ -91,7 +93,7 @@ Service는 DB 조회와 원격 AI 호출을 한 트랜잭션 안에 묶지 않�
 | `COMPLETED` | 최종 피드백 저장까지 끝남 |
 | `ABANDONED` | 사용자가 진행 중 세션을 중도 종료함 |
 
-4개 질문에 모두 답하면 피드백 생성이 가능하다. 실제 완료 확정은 최종 피드백 저장 뒤에 이뤄진다.
+4개 질문에 모두 답하면 AI `closing-message`가 생성한 종료 멘트가 `nextTurn`으로 내려간다. 실제 완료 확정은 최종 피드백 저장 뒤에 이뤄진다.
 
 ## AI Client 추상화
 
@@ -100,11 +102,13 @@ Service는 DB 조회와 원격 AI 호출을 한 트랜잭션 안에 묶지 않�
 | 구현체 | 사용 조건 | 목적 |
 | --- | --- | --- |
 | `LocalAiConversationClient` | `saynow.ai.client-mode=local` | 로컬 개발과 테스트를 외부 AI 서버 없이 수행 |
-| `RemoteAiConversationClient` | `saynow.ai.client-mode=remote` | 실제 AI 서버의 next-question, turn-feedback, session-feedback API 호출 |
+| `RemoteAiConversationClient` | `saynow.ai.client-mode=remote` | 실제 AI 서버의 next-question, closing-message, turn-feedback, session-feedback API 호출 |
 
 운영과 dev profile은 원격 AI client를 사용한다. 일반 테스트에서는 local mode나 test double로 네트워크 의존성을 제거한다.
 
-## 3차 MVP에서 제거된 구조
+BE는 AI 요청 DTO의 `scenario.serviceAudience`로 대상 서비스를 구분한다. prod profile은 `AMERICAN_LEARNER`를 사용한다.
+
+## 현재 사용하지 않는 구조
 
 다음 구조는 현재 핵심 흐름에 없다.
 
